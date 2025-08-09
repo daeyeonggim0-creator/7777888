@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>비행기 피하기 게임</title>
+<style>
+    body {
+        margin: 0;
+        background: skyblue;
+        overflow: hidden;
+        font-family: sans-serif;
+        text-align: center;
+    }
+    h1 {
+        margin-top: 10px;
+    }
+    #score {
+        font-size: 20px;
+        font-weight: bold;
+    }
+    #game-area {
+        position: relative;
+        width: 100%;
+        height: calc(100vh - 60px);
+        overflow: hidden;
+        background: skyblue;
+    }
+    .player {
+        width: 80px;
+        height: 80px;
+        object-fit: contain;
+        position: absolute;
+        bottom: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+    }
+    .enemy {
+        width: 80px;
+        height: 80px;
+        object-fit: contain;
+        position: absolute;
+    }
+</style>
+</head>
+<body>
+
+<h1>비행기 피하기 게임 ✈️</h1>
+<p>점수: <span id="score">0</span></p>
+
+<div id="game-area">
+    <img src="player.png" class="player" id="player">
+</div>
+
+<script>
+    const gameArea = document.getElementById("game-area");
+    const player = document.getElementById("player");
+    const scoreDisplay = document.getElementById("score");
+
+    const enemies = ["plane1.png", "plane2.png", "plane3.png"];
+    let score = 0;
+    let gameOver = false;
+
+    let playerX = window.innerWidth / 2 - 40; // 초기 위치
+    let playerY = gameArea.clientHeight - 90;
+
+    // 키보드 이동
+    document.addEventListener("keydown", (e) => {
+        if (gameOver) return;
+        const step = 20;
+        if (e.key === "ArrowLeft" && playerX > 0) {
+            playerX -= step;
+        } else if (e.key === "ArrowRight" && playerX < window.innerWidth - 80) {
+            playerX += step;
+        } else if (e.key === "ArrowUp" && playerY > 0) {
+            playerY -= step;
+        } else if (e.key === "ArrowDown" && playerY < gameArea.clientHeight - 80) {
+            playerY += step;
+        }
+        player.style.left = playerX + "px";
+        player.style.top = playerY + "px";
+    });
+
+    // 적 생성
+    function createEnemy() {
+        if (gameOver) return;
+
+        const enemy = document.createElement("img");
+        enemy.src = enemies[Math.floor(Math.random() * enemies.length)];
+        enemy.className = "enemy";
+
+        const enemyX = Math.random() * (window.innerWidth - 80);
+        enemy.style.left = enemyX + "px";
+        enemy.style.top = "-80px";
+
+        gameArea.appendChild(enemy);
+
+        let posY = -80;
+        const speed = 2 + Math.random() * 3;
+
+        const fall = setInterval(() => {
+            if (gameOver) {
+                clearInterval(fall);
+                enemy.remove();
+                return;
+            }
+            posY += speed;
+            enemy.style.top = posY + "px";
+
+            // 충돌 체크
+            if (isCollision(player, enemy)) {
+                endGame();
+                clearInterval(fall);
+            }
+
+            // 화면 아래로 나가면 제거
+            if (posY > gameArea.clientHeight) {
+                enemy.remove();
+                clearInterval(fall);
+                if (!gameOver) {
+                    score++;
+                    scoreDisplay.textContent = score;
+                }
+            }
+        }, 16);
+    }
+
+    // 충돌 감지 함수
+    function isCollision(obj1, obj2) {
+        const r1 = obj1.getBoundingClientRect();
+        const r2 = obj2.getBoundingClientRect();
+        return !(
+            r1.top > r2.bottom ||
+            r1.bottom < r2.top ||
+            r1.left > r2.right ||
+            r1.right < r2.left
+        );
+    }
+
+    // 게임 종료
+    function endGame() {
+        gameOver = true;
+        alert("게임 오버! 점수: " + score);
+    }
+
+    // 적 비행기 계속 생성
+    setInterval(createEnemy, 1000);
+
+    // 초기 플레이어 위치 지정
+    player.style.left = playerX + "px";
+    player.style.top = playerY + "px";
+</script>
+
+</body>
+</html>
